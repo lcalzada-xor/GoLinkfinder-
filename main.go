@@ -176,6 +176,9 @@ func main() {
 				// Include context when outputting to HTML or JSON
 				includeContext := mode.Includes(output.ModeHTML) || hasJSONOutput
 				endpoints := parser.FindEndpoints(content, endpointRegex, includeContext, filterRegex, true)
+				if !cfg.ShowOrphans {
+					endpoints = filterOrphans(endpoints)
+				}
 				report := output.ResourceReport{Resource: task.target.URL, Endpoints: endpoints}
 
 				outputMu.Lock()
@@ -327,8 +330,8 @@ func processDiscoveredResources(ctx context.Context, cfg config.Config, baseReso
 			return
 		}
 
-		// Try to resolve the URL as any supported resource type (JavaScript or Sitemap)
-		resolved, resourceType, ok := network.ResolveURL(ep.Link, baseResource, network.ResourceJavaScript, network.ResourceSitemap)
+		// Try to resolve the URL as any supported resource type
+		resolved, resourceType, ok := network.ResolveURL(ep.Link, baseResource, network.ResourceJavaScript, network.ResourceSitemap, network.ResourceGeneric)
 		if !ok {
 			continue
 		}
@@ -401,6 +404,19 @@ func (v *visitedSet) Add(value string) bool {
 	}
 	v.values[canonical] = struct{}{}
 	return true
+}
+
+// filterOrphans removes endpoints that have no domain (relative paths).
+// An endpoint is considered an orphan when it does not start with a scheme
+// ("http://", "https://") or a protocol-relative prefix ("//").
+func filterOrphans(endpoints []model.Endpoint) []model.Endpoint {
+	out := endpoints[:0:0]
+	for _, ep := range endpoints {
+		if strings.HasPrefix(ep.Link, "http://") || strings.HasPrefix(ep.Link, "https://") || strings.HasPrefix(ep.Link, "//") {
+			out = append(out, ep)
+		}
+	}
+	return out
 }
 
 func canonicalURL(raw string) string {

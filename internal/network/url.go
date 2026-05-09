@@ -18,6 +18,8 @@ const (
 	ResourceJavaScript
 	// ResourceSitemap represents an XML sitemap
 	ResourceSitemap
+	// ResourceGeneric represents any other parseable web resource
+	ResourceGeneric
 )
 
 // CheckURL validates a JS endpoint and resolves it to an absolute URL based on the provided base.
@@ -117,6 +119,17 @@ func DetectResourceType(raw string) ResourceType {
 			}
 		}
 		return ResourceJavaScript
+	}
+
+	// Any other URL with a path is treated as a generic parseable resource
+	if strings.Contains(lowerTrimmed, "/") || strings.Contains(lowerTrimmed, ".") {
+		parts := strings.Split(lowerTrimmed, "/")
+		for _, p := range parts {
+			if p == "node_modules" {
+				return ResourceUnknown
+			}
+		}
+		return ResourceGeneric
 	}
 
 	return ResourceUnknown

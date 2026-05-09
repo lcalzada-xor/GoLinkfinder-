@@ -32,6 +32,7 @@ type Config struct {
 	GFAll                  bool
 	GFPatterns             []string
 	GFPath                 string
+	ShowOrphans            bool
 }
 
 // OutputFormat represents a supported output channel.
@@ -111,6 +112,7 @@ func ParseFlags() (Config, error) {
 		printOption(out, "recursive", "", "int", "Recursively parse JavaScript and sitemap resources with max depth (0=disabled, -1=unlimited, >0=max depth).", "0")
 		printOption(out, "scope", "s", "string", "Restrict recursive fetching to the specified domain (e.g. example.com).", "")
 		printOption(out, "scope-include-subdomains", "", "", "When used with --scope, also allow subdomains of the provided domain.", "")
+		printOption(out, "orphans", "", "", "Include orphan endpoints (relative paths without a domain) in the output.", "")
 
 		fmt.Fprintln(out, "\nInput Format Options:")
 		printOption(out, "burp", "b", "", "Treat the input as a Burp Suite XML export.", "")
@@ -137,6 +139,8 @@ func ParseFlags() (Config, error) {
 	registerStringAlias("s", "scope", &cfg.Scope)
 
 	flag.BoolVar(&cfg.ScopeIncludeSubdomains, "scope-include-subdomains", false, "When used with --scope, also allow subdomains of the provided domain.")
+
+	flag.BoolVar(&cfg.ShowOrphans, "orphans", false, "Include orphan endpoints (relative paths without a domain) in the output.")
 
 	flag.StringVar(&cfg.Input, "input", "", "URL, file or folder to analyse. For folders you can use wildcards (e.g. '/*.js').")
 	registerStringAlias("i", "input", &cfg.Input)
