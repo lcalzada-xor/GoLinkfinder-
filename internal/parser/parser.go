@@ -35,8 +35,8 @@ const endpointBodyTemplate = `
 
   (
     ((?:(?:[a-zA-Z][a-zA-Z0-9+.-]*://)|//)
-    (?:[^"'/]{1,}\.[a-zA-Z]{2,}|[a-zA-Z0-9_\-]{1,})
-    [^"']{0,})
+    (?:[^"'\s]{1,}\.[a-zA-Z]{2,}|[a-zA-Z0-9_\-]{1,})
+    [^"'\s<>]{0,})
 
     |
 
@@ -103,6 +103,11 @@ func buildSpecificExtensionsPattern(exts []string) string {
 	return strings.Join(normalized, "|")
 }
 
+// absoluteURLBody matches a bare absolute URL (no surrounding quotes) delimited by
+// whitespace, angle brackets, or common assignment/punctuation chars. This catches
+// URLs that appear unquoted in HTML attributes, plain text, or JS template literals.
+const absoluteURLBody = `((?:[a-zA-Z][a-zA-Z0-9+.-]*://)(?:[^"'\s<>()\[\]{},;\\]{1,}))`
+
 func buildRawRegex(body string) string {
 	return "" +
 		`
@@ -114,6 +119,8 @@ func buildRawRegex(body string) string {
     ` + "`" + body + "`" + `
     |
     <(?:loc|url)>([^<]+)</(?:loc|url)>
+    |
+    (?:^|[\s=(\[,;])` + absoluteURLBody + `
   )
 
 `
